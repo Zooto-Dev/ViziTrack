@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { width: 270px; margin: 0; padding: 14px 16px; font: 13px/1.4 system-ui, sans-serif; color: #202124; }
+      h1 { font-size: 15px; margin: 0 0 10px; }
+      h1 span { color: #e37400; }
+      label { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+      input[type="number"] { width: 56px; padding: 3px 5px; }
+      hr { border: 0; border-top: 1px solid #e0e0e0; margin: 6px 0; }
+      p { color: #5f6368; font-size: 11px; margin: 8px 0 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Gmail <span>Nudges</span></h1>
+    <label>Nudges chalu rakho <input type="checkbox" id="enabled" /></label>
+    <hr />
+    <label>"Reply?" kitne din baad <input type="number" id="replyDays" min="1" max="60" /></label>
+    <label>"Follow up?" kitne din baad <input type="number" id="followDays" min="1" max="60" /></label>
+    <label>Isse purane mail chhodo (din) <input type="number" id="maxDays" min="1" max="365" /></label>
+    <hr />
+    <label>No-reply / notification mail chhodo <input type="checkbox" id="skipNoReply" /></label>
+    <label>Unread mail chhodo <input type="checkbox" id="skipUnread" /></label>
+    <p>Badlav turant Gmail me lagu ho jate hain. Koi data bahar nahi jata.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>

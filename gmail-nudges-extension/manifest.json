@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Gmail Nudges",
+  "version": "1.0.0",
+  "description": "Purane emails par automatic reminder dikhata hai: \"Received 3 days ago. Reply?\" aur \"Sent 5 days ago. Follow up?\"",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://mail.google.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Gmail Nudges",
+    "default_popup": "popup.html"
+  }
+}

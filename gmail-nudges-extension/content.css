@@ -1,0 +1,21 @@
+/* Subject cell ko flex banate hain taaki nudge right side me, snippet ke baad aaye */
+.gnx-host {
+  display: flex !important;
+  align-items: center;
+}
+
+.gnx-host > :not(.gnx-nudge) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gnx-nudge {
+  flex: 0 0 auto;
+  margin-left: 12px;
+  padding-right: 8px;
+  color: #e37400;
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
