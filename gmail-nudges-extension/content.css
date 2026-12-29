@@ -11,6 +11,8 @@
 
 .gnx-nudge {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
   margin-left: 12px;
   padding-right: 8px;
   color: #e37400;
@@ -18,4 +20,33 @@
   font-size: 0.875rem;
   letter-spacing: 0.2px;
   white-space: nowrap;
+}
+
+.gnx-nudge.gnx-red {
+  color: #d93025;
+}
+
+.gnx-text:hover {
+  text-decoration: underline;
+}
+
+.gnx-btn {
+  display: none;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #f1f3f4;
+  color: #5f6368;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.gnx-btn:hover {
+  background: #dadce0;
+  color: #202124;
+}
+
+tr:hover .gnx-btn {
+  display: inline-block;
 }
