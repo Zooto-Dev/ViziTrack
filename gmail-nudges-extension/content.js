@@ -1,4 +1,4 @@
-// Gmail Nudges — inbox / sent list ki har row par reminder lagata hai.
+// Nexus — inbox / sent list ki har row par reminder lagata hai.
 // Sab kuch browser ke andar hi hota hai; koi email data bahar nahi jata.
 (() => {
   const DEFAULTS = globalThis.GNX_DEFAULTS;
@@ -266,7 +266,7 @@
       const hi = cfg.lang === 'hi';
       send({
         type: 'notify',
-        title: 'Gmail Nudges',
+        title: 'Nexus',
         message: hi
           ? `${reply} mails ka jawab baaki, ${follow} par follow-up baaki.`
           : `${reply} emails need a reply, ${follow} need a follow-up.`,
