@@ -28,7 +28,32 @@
     list.some((e) => email === e || email.endsWith('@' + e) || email.endsWith('.' + e));
   const visible = (el) => el.offsetParent !== null;
 
+  let closers = [];
+
+  // Kya aakhri mail sirf baat khatm karne wala hai ("Noted", "Thanks", "OK")?
+  function isClosing(row) {
+    const el = row.querySelector('.y2');
+    if (!el) return false;
+    let t = el.textContent
+      .toLowerCase()
+      .replace(/[\u00a0\u202f]/g, ' ')
+      .replace(/^[\s\-–—]+/, '')
+      .replace(/^(hi|hello|hey|dear|respected)\b[^,.!\n]{0,40}[,.!]\s*/, '') // "Hi Rahul," hatao
+      .replace(/^(sir|ma'?am|madam|team)\b[,.!\s]*/, '');
+    const head = t.slice(0, 140);
+    // Sawaal ya maang ho to baat khatm nahi hui
+    if (/\?|\b(please|pls|plz|kindly|request|share|send|provide|confirm|update|let me know|kab|bhej|kripya)\b/.test(head)) {
+      return false;
+    }
+    return closers.some((w) => {
+      if (!t.startsWith(w)) return false;
+      const next = t.charAt(w.length);
+      return !next || /[\s.,!:;)\-]/.test(next);
+    });
+  }
+
   function applyCfg() {
+    closers = parseList(cfg.closeWords).sort((a, b) => b.length - a.length);
     vip = parseList(cfg.vipList);
     ignore = parseList(cfg.ignoreList);
   }
@@ -223,6 +248,8 @@
     if (others.some((e) => emailMatch(e, ignore)) || ignore.some((k) => subjLow.includes(k))) {
       return null;
     }
+
+    if (cfg.skipClosed && isClosing(row)) return null;
 
     const isVip = others.some((e) => emailMatch(e, vip));
     const vipDue = isVip && due(cfg.vipDays, cfg.vipUnit, days, hours);
