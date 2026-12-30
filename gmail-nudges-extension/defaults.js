@@ -11,6 +11,8 @@ globalThis.GNX_DEFAULTS = {
   vipDays: 1, // zaroori logon ke liye itne din me hi nudge
   vipList: '', // zaroori log: email ya domain, comma / nayi line se alag
   ignoreList: '', // in senders / subject shabdon par kabhi nudge nahi
+  directOnly: true, // sirf wahi mail jo seedha mujhe (To) aaya ho ya jisme mera naam ho
+  myNames: '', // mera naam / upnaam, comma se alag (khali ho to apne aap seekhta hai)
   skipClosed: true, // aakhri mail "Noted / Thanks / OK" jaisa ho to nudge nahi
   closeWords:
     'noted, well noted, duly noted, thanks, thank you, thankyou, thanks a lot, many thanks, thx, ok, okay, okk, okie, done, received, received with thanks, got it, sure, great, perfect, fine, welcome, you are welcome, acknowledged, confirmed, approved, theek hai, thik hai, ji, haan ji, dhanyawad, shukriya, ho gaya, mil gaya',

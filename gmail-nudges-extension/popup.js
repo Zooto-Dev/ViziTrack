@@ -109,7 +109,7 @@ function render(items) {
     return;
   }
   render(res.items);
-  if (res.stats) $('stats').textContent = `Thread jaanch: ${res.stats.ok} sahi, ${res.stats.fail} fail`;
+  if (res.stats) $('stats').textContent = `Thread jaanch: ${res.stats.ok} sahi, ${res.stats.fail} fail, ${res.stats.skipped} CC/group wale chhode`;
   if (!res.listOpen) {
     $('list').append(el('div', 'empty', 'Taaza list ke liye Gmail me Inbox ya Sent kholo.'));
   }

@@ -16,7 +16,9 @@
   const pending = new Set(); // jin threads ki jaanch chal rahi hai
   const queue = [];
   let running = 0;
-  const stats = { ok: 0, fail: 0 };
+  const stats = { ok: 0, fail: 0, skipped: 0 };
+  const EMAIL_RE = /[\w.+-]+@[\w-]+(\.[\w-]+)+/;
+  let learned = []; // mere bheje mails se seekha hua mera naam
 
   const parseList = (s) =>
     (s || '')
@@ -29,6 +31,7 @@
   const visible = (el) => el.offsetParent !== null;
 
   let closers = [];
+  let myNames = [];
 
   // Kya aakhri mail sirf baat khatm karne wala hai ("Noted", "Thanks", "OK")?
   function isClosing(row) {
@@ -53,6 +56,7 @@
   }
 
   function applyCfg() {
+    myNames = parseList(cfg.myNames).filter((n) => n.length >= 2);
     closers = parseList(cfg.closeWords).sort((a, b) => b.length - a.length);
     vip = parseList(cfg.vipList);
     ignore = parseList(cfg.ignoreList);
@@ -139,6 +143,45 @@
     return '';
   }
 
+  // Mere bheje hue mail se mera naam seekh lo ("Rahul Sharma <me@...>")
+  function learnName(msgs, me) {
+    if (learned.length) return;
+    for (const msg of msgs) {
+      const head = msg.querySelector('tr');
+      const m = head && head.textContent.match(EMAIL_RE);
+      const b = head && head.querySelector('b');
+      if (!m || !b || m[0].toLowerCase() !== me) continue;
+      const full = b.textContent.trim().toLowerCase();
+      const first = full.split(/\s+/)[0];
+      learned = [full, first].filter((n, i, a) => n.length >= 3 && !n.includes('@') && a.indexOf(n) === i);
+      if (learned.length) chrome.storage.local.set({ learnedName: learned });
+      return;
+    }
+  }
+
+  // 'd' = mail seedha mujhe (To me) bheja gaya, 'n' = mail me mera naam likha hai
+  function flags(msg, me) {
+    let out = '';
+    const rec = msg.querySelector('.recipient');
+    if (!rec) out += 'd'; // To/Cc mila hi nahi: shak ka fayda do
+    else {
+      const parts = rec.querySelectorAll('div').length
+        ? [...rec.querySelectorAll('div')].map((d) => d.textContent)
+        : rec.textContent.split(/(?=\b(?:Cc|Bcc):)/i);
+      const to = parts.filter((p) => !/^\s*B?cc:/i.test(p)).join(' ').toLowerCase();
+      if (to.includes(me)) out += 'd';
+    }
+    const body = msg.cloneNode(true);
+    body.querySelectorAll('.recipient, .gmail_quote, blockquote').forEach((e) => e.remove());
+    const first = body.querySelector('tr');
+    if (first) first.remove();
+    const text = ' ' + body.textContent.toLowerCase().replace(/\s+/g, ' ') + ' ';
+    const names = [...myNames, ...learned];
+    const esc = (n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (names.some((n) => new RegExp('[^a-z0-9]' + esc(n) + '[^a-z0-9]').test(text))) out += 'n';
+    return out;
+  }
+
   function pump() {
     while (running < 2 && queue.length) {
       const job = queue.shift();
@@ -152,9 +195,11 @@
           const msgs = doc.querySelectorAll('table.message');
           if (!msgs.length) throw 0;
           const head = msgs[msgs.length - 1].querySelector('tr');
-          const m = head && head.textContent.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);
+          const m = head && head.textContent.match(EMAIL_RE);
           if (!m) throw 0;
-          return m[0].toLowerCase() === job.me ? 'me' : 'other';
+          learnName(msgs, job.me);
+          if (m[0].toLowerCase() === job.me) return 'me';
+          return 'other:' + flags(msgs[msgs.length - 1], job.me);
         })
         .catch(() => 'fail')
         .then((res) => {
@@ -162,6 +207,7 @@
           pending.delete(job.cacheKey);
           lastFrom[job.cacheKey] = res;
           stats[res === 'fail' ? 'fail' : 'ok']++;
+          if (res.startsWith('other:') && !res.includes('d') && !res.includes('n')) stats.skipped++;
           const keys = Object.keys(lastFrom);
           if (keys.length > 600) keys.slice(0, 200).forEach((k) => delete lastFrom[k]);
           // fail ko save nahi karte, taaki agli baar dobara koshish ho
@@ -192,6 +238,18 @@
     return unit === 'h' ? hours >= n : days >= n;
   }
 
+  // Thread ki jaanch ka nateeja: undefined (chal rahi hai) | 'fail' | 'me' | 'other:<flags>'
+  function detail(row, dateTitle, me) {
+    const t = row.querySelector('[data-legacy-thread-id]');
+    const threadId = t && t.getAttribute('data-legacy-thread-id');
+    if (!threadId || !me) return 'fail';
+    const cEl = row.querySelector('.yW .bx0');
+    const cacheKey = `v2|${threadId}|${dateTitle}|${cEl ? cEl.textContent.trim() : 1}`;
+    const known = lastFrom[cacheKey];
+    if (!known) lookup(threadId, cacheKey, me);
+    return known;
+  }
+
   // Aakhri mail kisne bheja: 'me' | 'other' | 'unknown'
   function whoLast(row, v, me, fromCell, people, emails, dateTitle) {
     const isMe = (i) =>
@@ -212,12 +270,8 @@
     if (count === 2 && people.length === 2) return mine[1] ? 'me' : 'other';
 
     // 3 ya zyada mail: naam ke kram se pata nahi chalta, thread ke andar dekhna padega
-    const t = row.querySelector('[data-legacy-thread-id]');
-    const threadId = t && t.getAttribute('data-legacy-thread-id');
-    const cacheKey = `${threadId}|${dateTitle}|${count}`;
-    const known = lastFrom[cacheKey];
-    if (known === 'me' || known === 'other') return known;
-    if (!known) lookup(threadId, cacheKey, me);
+    const known = detail(row, dateTitle, me);
+    if (known && known !== 'fail') return known.split(':')[0];
     return 'unknown';
   }
 
@@ -263,6 +317,13 @@
     else if (who === 'other') kind = v === 'inbox' && replyDue ? 'reply' : null;
     else kind = replyDue && followDue ? 'check' : null; // pakka nahi pata
     if (!kind) return null;
+
+    // Sirf wahi mail jo seedha mujhe bheja gaya ho ya jisme mera naam ho
+    if (kind === 'reply' && cfg.directOnly) {
+      const dt = detail(row, dateTitle, me);
+      if (!dt) return null; // jaanch chal rahi hai, nateeja aane par dikhega
+      if (dt.startsWith('other:') && !/[dn]/.test(dt.slice(6))) return null;
+    }
 
     if (kind === 'reply' && cfg.skipNoReply) {
       const senders = others.length ? others : emails;
@@ -478,8 +539,9 @@
     schedule();
   }
 
-  chrome.storage.local.get({ dismissed: {}, snoozed: {}, lastFrom: {} }, (s) => {
+  chrome.storage.local.get({ dismissed: {}, snoozed: {}, lastFrom: {}, learnedName: [] }, (s) => {
     lastFrom = s.lastFrom;
+    learned = s.learnedName;
     const now = Date.now();
     // purani entries saaf karo
     for (const k in s.dismissed) if (now - s.dismissed[k] < 120 * DAY) dismissed[k] = s.dismissed[k];
@@ -495,6 +557,7 @@
     if (area !== 'sync') return;
     for (const k in changes) cfg[k] = changes[k].newValue;
     applyCfg();
+    if (changes.myNames) lastFrom = {}; // naam badla to purani jaanch bekaar
     // label ki bhasha / din badle to purane label dobara banein
     document.querySelectorAll('tr.zA').forEach(clear);
     schedule();
