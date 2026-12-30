@@ -3,6 +3,9 @@ globalThis.GNX_DEFAULTS = {
   enabled: true,
   replyDays: 3, // itne din purana received mail -> "Reply?"
   followDays: 5, // itne din purana sent mail -> "Follow up?"
+  replyUnit: 'd', // 'd' = din, 'h' = ghante
+  followUnit: 'd',
+  vipUnit: 'd',
   maxDays: 30, // isse purane mails par nudge nahi
   redDays: 7, // itne din baad label laal ho jata hai
   vipDays: 1, // zaroori logon ke liye itne din me hi nudge

@@ -63,6 +63,7 @@ function render(items) {
   const groups = [
     ['Jawab dena hai', items.filter((i) => i.kind === 'reply')],
     ['Follow-up karna hai', items.filter((i) => i.kind === 'follow')],
+    ['Dekhna hai (pakka nahi kiski baari)', items.filter((i) => i.kind === 'check')],
   ];
   for (const [title, list] of groups) {
     if (!list.length) continue;
@@ -70,7 +71,7 @@ function render(items) {
     for (const it of list.sort((a, b) => b.days - a.days)) {
       const row = el('div', 'item');
       const top = el('div', 'top');
-      top.append(el('span', 'who', it.sender), el('span', 'when' + (it.red ? ' red' : ''), `${it.days} din`));
+      top.append(el('span', 'who', it.sender), el('span', 'when' + (it.red ? ' red' : ''), it.age));
       const acts = el('div', 'acts');
       const act = (text, fn) => {
         const b = el('button', '', text);
@@ -108,6 +109,7 @@ function render(items) {
     return;
   }
   render(res.items);
+  if (res.stats) $('stats').textContent = `Thread jaanch: ${res.stats.ok} sahi, ${res.stats.fail} fail`;
   if (!res.listOpen) {
     $('list').append(el('div', 'empty', 'Taaza list ke liye Gmail me Inbox ya Sent kholo.'));
   }

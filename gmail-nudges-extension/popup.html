@@ -30,6 +30,8 @@
       input[type="number"] { width: 56px; padding: 3px 5px; }
       textarea { font: inherit; resize: vertical; padding: 4px 6px; }
       small { color: #5f6368; font-size: 11px; }
+      .num { display: flex; gap: 4px; }
+      .item .when.check { color: #5f6368; }
       hr { border: 0; border-top: 1px solid #e0e0e0; margin: 6px 0; }
     </style>
   </head>
@@ -48,8 +50,8 @@
         <select id="lang"><option value="en">English</option><option value="hi">Hindi</option></select>
       </label>
       <hr />
-      <label>"Reply?" kitne din baad <input type="number" id="replyDays" min="1" max="60" /></label>
-      <label>"Follow up?" kitne din baad <input type="number" id="followDays" min="1" max="60" /></label>
+      <label>"Reply?" kitni der baad <span class="num"><input type="number" id="replyDays" min="1" max="999" /><select id="replyUnit"><option value="d">din</option><option value="h">ghante</option></select></span></label>
+      <label>"Follow up?" kitni der baad <span class="num"><input type="number" id="followDays" min="1" max="999" /><select id="followUnit"><option value="d">din</option><option value="h">ghante</option></select></span></label>
       <label>Laal rang kitne din baad <input type="number" id="redDays" min="1" max="90" /></label>
       <label>Isse purane mail chhodo (din) <input type="number" id="maxDays" min="1" max="365" /></label>
       <label>Snooze kitne din ka <input type="number" id="snoozeDays" min="1" max="30" /></label>
@@ -57,7 +59,7 @@
       <label class="col">Zaroori log (email ya domain)
         <textarea id="vipList" rows="2" placeholder="boss@company.com, client.com"></textarea>
       </label>
-      <label>Zaroori logon ke liye kitne din baad <input type="number" id="vipDays" min="1" max="30" /></label>
+      <label>Zaroori logon ke liye kitni der baad <span class="num"><input type="number" id="vipDays" min="1" max="999" /><select id="vipUnit"><option value="d">din</option><option value="h">ghante</option></select></span></label>
       <label class="col">Inhe chhodo (email, domain ya subject ka shabd)
         <textarea id="ignoreList" rows="2" placeholder="hr@company.com, invoice"></textarea>
       </label>
@@ -71,6 +73,7 @@
         <textarea id="followTemplate" rows="4"></textarea>
       </label>
       <small>Badlav turant Gmail me lagu ho jate hain. Koi data bahar nahi jata.</small>
+      <br /><small id="stats"></small>
     </section>
 
     <script src="defaults.js"></script>

@@ -12,6 +12,11 @@
   let dismissed = {}; // key -> kab hataya
   let snoozed = {}; // key -> kab tak chup
   let items = []; // pichhle scan ke nudges (popup ke liye)
+  let lastFrom = {}; // thread ki jaanch ka nateeja: cacheKey -> 'me' | 'other' | 'fail'
+  const pending = new Set(); // jin threads ki jaanch chal rahi hai
+  const queue = [];
+  let running = 0;
+  const stats = { ok: 0, fail: 0 };
 
   const parseList = (s) =>
     (s || '')
@@ -82,20 +87,113 @@
     return null;
   }
 
-  function label(kind, days) {
+  function label(kind, days, hours) {
+    const useH = days === 0 || hours < 24;
+    const n = useH ? Math.max(1, Math.floor(hours)) : days;
     if (cfg.lang === 'hi') {
-      return kind === 'follow'
-        ? `${days} din pehle bheja. Follow up karein?`
-        : `${days} din pehle aaya. Jawab dein?`;
+      const t = `${n} ${useH ? 'ghante' : 'din'}`;
+      if (kind === 'follow') return `${t} pehle bheja. Follow up karein?`;
+      if (kind === 'reply') return `${t} pehle aaya. Jawab dein?`;
+      return `${t} se koi halchal nahi. Dekh lein?`;
     }
-    const d = days === 1 ? '1 day' : `${days} days`;
-    return kind === 'follow' ? `Sent ${d} ago. Follow up?` : `Received ${d} ago. Reply?`;
+    const t = `${n} ${useH ? 'hour' : 'day'}${n === 1 ? '' : 's'}`;
+    if (kind === 'follow') return `Sent ${t} ago. Follow up?`;
+    if (kind === 'reply') return `Received ${t} ago. Reply?`;
+    return `No activity for ${t}. Check?`;
+  }
+
+  // ---- Thread ke andar jhaank kar pata karna ki aakhri mail kisne bheja ----
+  function getIk() {
+    for (const sc of document.scripts) {
+      const t = sc.textContent;
+      const i = t.indexOf('GLOBALS=[');
+      if (i < 0) continue;
+      const m = t.slice(i, i + 4000).match(/"([0-9a-f]{10})"/);
+      if (m) return m[1];
+    }
+    return '';
+  }
+
+  function pump() {
+    while (running < 2 && queue.length) {
+      const job = queue.shift();
+      running++;
+      const ik = getIk();
+      const url = `${location.origin}${location.pathname}?ui=2${ik ? '&ik=' + ik : ''}&view=pt&search=all&th=${job.threadId}`;
+      fetch(url, { credentials: 'include' })
+        .then((r) => (r.ok ? r.text() : Promise.reject()))
+        .then((html) => {
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const msgs = doc.querySelectorAll('table.message');
+          if (!msgs.length) throw 0;
+          const head = msgs[msgs.length - 1].querySelector('tr');
+          const m = head && head.textContent.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);
+          if (!m) throw 0;
+          return m[0].toLowerCase() === job.me ? 'me' : 'other';
+        })
+        .catch(() => 'fail')
+        .then((res) => {
+          running--;
+          pending.delete(job.cacheKey);
+          lastFrom[job.cacheKey] = res;
+          stats[res === 'fail' ? 'fail' : 'ok']++;
+          const keys = Object.keys(lastFrom);
+          if (keys.length > 600) keys.slice(0, 200).forEach((k) => delete lastFrom[k]);
+          // fail ko save nahi karte, taaki agli baar dobara koshish ho
+          const save = {};
+          for (const k in lastFrom) if (lastFrom[k] !== 'fail') save[k] = lastFrom[k];
+          chrome.storage.local.set({ lastFrom: save, lookupStats: stats });
+          schedule();
+          setTimeout(pump, 250);
+        });
+    }
+  }
+
+  function lookup(threadId, cacheKey, me) {
+    if (pending.has(cacheKey) || !threadId || !me) return;
+    pending.add(cacheKey);
+    queue.push({ threadId, cacheKey, me });
+    pump();
   }
 
   function rowKey(row, subject, dateTitle) {
     const t = row.querySelector('[data-legacy-thread-id], [data-thread-id]');
     if (t) return t.getAttribute('data-legacy-thread-id') || t.getAttribute('data-thread-id');
     return `${subject}|${dateTitle}`;
+  }
+
+  // Kya yeh mail itna purana ho gaya ki nudge bane?
+  function due(n, unit, days, hours) {
+    return unit === 'h' ? hours >= n : days >= n;
+  }
+
+  // Aakhri mail kisne bheja: 'me' | 'other' | 'unknown'
+  function whoLast(row, v, me, fromCell, people, emails, dateTitle) {
+    const isMe = (i) =>
+      (me && emails[i] === me) || people[i].textContent.trim().toLowerCase() === 'me';
+    const mine = emails.map((_, i) => isMe(i));
+    const anyMe = mine.includes(true);
+    const anyOther = mine.includes(false);
+
+    // Sent folder me "To: ..." wali row = maine bheja, abhi tak jawab nahi aaya
+    if (v === 'sent' && /^\s*To:/i.test(fromCell.textContent)) return 'me';
+    if (!anyMe) return 'other'; // maine is thread me kuch bheja hi nahi
+    if (!anyOther) return 'me'; // sirf mere hi mail hain
+    if (row.classList.contains('zE')) return 'other'; // unread = kisi aur ka naya mail
+
+    const cEl = fromCell.querySelector('.bx0');
+    const count = cEl ? parseInt(cEl.textContent, 10) || 0 : 0;
+    // Sirf 2 mail aur 2 log: naam ka kram hi bhejne ka kram hai
+    if (count === 2 && people.length === 2) return mine[1] ? 'me' : 'other';
+
+    // 3 ya zyada mail: naam ke kram se pata nahi chalta, thread ke andar dekhna padega
+    const t = row.querySelector('[data-legacy-thread-id]');
+    const threadId = t && t.getAttribute('data-legacy-thread-id');
+    const cacheKey = `${threadId}|${dateTitle}|${count}`;
+    const known = lastFrom[cacheKey];
+    if (known === 'me' || known === 'other') return known;
+    if (!known) lookup(threadId, cacheKey, me);
+    return 'unknown';
   }
 
   // Row ke liye nudge ki jankari, ya null agar nudge nahi banta
@@ -107,16 +205,13 @@
     const ts = parseDate(dateTitle);
     if (isNaN(ts)) return null;
     const days = daysAgo(ts);
+    const hours = (Date.now() - ts) / 3600000;
     if (days > cfg.maxDays) return null;
 
     const fromCell = row.querySelector('.yW') || row;
     const people = [...fromCell.querySelectorAll('span[email]')];
     if (!people.length) return null;
     const emails = people.map((p) => (p.getAttribute('email') || '').toLowerCase());
-    const last = people[people.length - 1];
-    const lastEmail = emails[emails.length - 1];
-    const lastIsMe =
-      (me && lastEmail === me) || last.textContent.trim().toLowerCase() === 'me';
 
     const subjEl = row.querySelector('.bog') || row.querySelector('.y6');
     const subject = subjEl ? subjEl.textContent.trim() : '';
@@ -129,28 +224,33 @@
       return null;
     }
 
-    // Sent folder me "To: ..." wali row = maine bheja, abhi tak jawab nahi aaya
-    const sentNoReply = v === 'sent' && /^\s*To:/i.test(fromCell.textContent);
-    let kind;
-    if (lastIsMe || sentNoReply) kind = 'follow';
-    else if (v === 'inbox') kind = 'reply';
-    else return null;
+    const isVip = others.some((e) => emailMatch(e, vip));
+    const vipDue = isVip && due(cfg.vipDays, cfg.vipUnit, days, hours);
+    const replyDue = vipDue || due(cfg.replyDays, cfg.replyUnit, days, hours);
+    const followDue = vipDue || due(cfg.followDays, cfg.followUnit, days, hours);
+    if (!replyDue && !followDue) return null; // abhi itna purana nahi hua
 
-    if (kind === 'reply' && cfg.skipNoReply && NO_REPLY.test(lastEmail.split('@')[0])) {
-      return null;
+    const who = whoLast(row, v, me, fromCell, people, emails, dateTitle);
+    let kind;
+    if (who === 'me') kind = followDue ? 'follow' : null;
+    else if (who === 'other') kind = v === 'inbox' && replyDue ? 'reply' : null;
+    else kind = replyDue && followDue ? 'check' : null; // pakka nahi pata
+    if (!kind) return null;
+
+    if (kind === 'reply' && cfg.skipNoReply) {
+      const senders = others.length ? others : emails;
+      if (senders.every((e) => NO_REPLY.test(e.split('@')[0]))) return null;
     }
 
-    let need = kind === 'follow' ? cfg.followDays : cfg.replyDays;
-    if (others.some((e) => emailMatch(e, vip))) need = Math.min(need, cfg.vipDays);
-    if (days < need) return null;
-
+    const useH = days === 0 || hours < 24;
     return {
       key,
       kind,
       days,
+      age: useH ? `${Math.max(1, Math.floor(hours))} gh` : `${days} din`,
       subject,
       sender: fromCell.textContent.trim().replace(/\s+/g, ' '),
-      text: label(kind, days),
+      text: label(kind, days, hours),
       red: days >= cfg.redDays,
     };
   }
@@ -326,7 +426,7 @@
 
   // Popup se aane wale sandesh
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-    if (msg.type === 'list') reply({ items, account: myEmail(), listOpen: !!view() });
+    if (msg.type === 'list') reply({ items, account: myEmail(), listOpen: !!view(), stats });
     if (msg.type === 'dismiss' || msg.type === 'snooze') {
       setState(msg.type, msg.key);
       reply({ items });
@@ -347,11 +447,12 @@
       subtree: true,
     });
     window.addEventListener('hashchange', schedule);
-    setInterval(schedule, 10 * 60 * 1000); // din badalne par count update ho
+    setInterval(schedule, 5 * 60 * 1000); // samay ke saath ginti update ho
     schedule();
   }
 
-  chrome.storage.local.get({ dismissed: {}, snoozed: {} }, (s) => {
+  chrome.storage.local.get({ dismissed: {}, snoozed: {}, lastFrom: {} }, (s) => {
+    lastFrom = s.lastFrom;
     const now = Date.now();
     // purani entries saaf karo
     for (const k in s.dismissed) if (now - s.dismissed[k] < 120 * DAY) dismissed[k] = s.dismissed[k];
