@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Parcel Desk · Gate register</title>
+  <meta name="theme-color" content="#ffcb05" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffcb05'/%3E%3Cpath d='M6 11l10-5 10 5v11l-10 5-10-5z' fill='none' stroke='%2315181d' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M6 11l10 5 10-5M16 16v11' fill='none' stroke='%2315181d' stroke-width='2.4'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --floor: #e4e7ea;      /* gate ka concrete */
+      --label: #ffffff;      /* label stock */
+      --ink: #15181d;
+      --soft: #5b6470;
+      --line: #cfd4da;
+      --tape: #ffcb05;       /* packing tape */
+      --tape-ink: #15181d;
+      --stamp: #0b7a4b;      /* de diya */
+      --late: #c2301c;       /* do din se pada */
+      --field: #f5f6f7;
+      --shade: 0 1px 0 rgba(21,24,29,.08), 0 10px 24px -14px rgba(21,24,29,.35);
+      --display: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+      --body: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --floor: #14171b; --label: #1f242b; --ink: #eef1f4; --soft: #9aa4b0; --line: #343b45;
+        --field: #171b20; --stamp: #3ecf8e; --late: #ff7a66;
+        --shade: 0 1px 0 rgba(0,0,0,.4), 0 10px 24px -14px rgba(0,0,0,.8);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--floor); color: var(--ink); font: 400 16px/1.45 var(--body); min-height: 100vh; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .tape { height: 10px; background: repeating-linear-gradient(-45deg, var(--tape) 0 14px, #15181d 14px 28px); }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+    /* ---------- top ---------- */
+    .top { padding: 22px 0 26px; }
+    .brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--soft); }
+    .brand strong { font: 700 20px/1 var(--display); letter-spacing: .02em; color: var(--ink); }
+    .status { margin: 18px 0 0; font: 700 clamp(34px, 6.4vw, 68px)/.98 var(--display); letter-spacing: -.005em; max-width: 18ch; text-wrap: balance; }
+    .status .late { color: var(--late); }
+
+    /* ---------- layout ---------- */
+    .desk { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 28px; align-items: start; padding-bottom: 60px; }
+
+    /* ---------- entry form ---------- */
+    .entry { background: var(--label); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shade); position: sticky; top: 16px; }
+    .entry-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 0; }
+    .entry h2 { margin: 0; font: 700 26px/1 var(--display); }
+    .entry-close { display: none; border: 0; background: none; padding: 8px; margin: -8px; font-size: 15px; font-weight: 600; text-decoration: underline; }
+    form { padding: 14px 18px 18px; display: grid; gap: 14px; }
+    .f { display: grid; gap: 5px; min-width: 0; }
+    .f > label, .f > .lab { font-size: 14px; font-weight: 600; }
+    .opt { font-weight: 400; color: var(--soft); }
+    .in { width: 100%; background: var(--field); border: 1.5px solid var(--line); border-radius: 5px; padding: 11px 12px; min-height: 46px; }
+    .in:focus { outline: none; border-color: var(--ink); background: var(--label); box-shadow: 0 0 0 3px var(--tape); }
+    textarea.in { resize: vertical; min-height: 64px; }
+    .err { color: var(--late); font-size: 14px; font-weight: 600; }
+    .in.bad { border-color: var(--late); }
+    .row2 { display: grid; grid-template-columns: 1fr 132px; gap: 12px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; border: 0; padding: 0; margin: 0; min-width: 0; }
+    .chips input { position: absolute; opacity: 0; pointer-events: none; }
+    .chips span { display: block; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 999px; font-size: 14.5px; font-weight: 500; background: var(--label); user-select: none; cursor: pointer; }
+    .chips input:checked + span { background: var(--ink); color: var(--label); border-color: var(--ink); }
+    .chips input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+    .step { display: grid; grid-template-columns: 44px 1fr 44px; border: 1.5px solid var(--line); border-radius: 5px; overflow: hidden; background: var(--field); height: 46px; }
+    .step button { border: 0; background: var(--label); font-size: 22px; line-height: 1; }
+    .step input { border: 0; background: transparent; text-align: center; font-weight: 600; width: 100%; min-width: 0; -moz-appearance: textfield; }
+    .step input::-webkit-outer-spin-button, .step input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .btn { border: 0; border-radius: 5px; padding: 12px 18px; min-height: 46px; font-weight: 600; background: var(--ink); color: var(--label); }
+    .btn:active { transform: translateY(1px); }
+    .btn-tape { background: var(--tape); color: var(--tape-ink); font: 700 21px/1 var(--display); letter-spacing: .01em; min-height: 54px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+    .btn-line { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+    .btn-stamp { background: var(--stamp); color: #fff; }
+    @media (prefers-color-scheme: dark) { .btn-stamp { color: #06281a; } }
+    .link { border: 0; background: none; padding: 6px 2px; font-size: 14.5px; font-weight: 500; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+    .link:hover { color: var(--ink); }
+
+    /* ---------- list ---------- */
+    .tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+    .tabs { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 5px; overflow: hidden; }
+    .tabs button { border: 0; background: transparent; padding: 10px 14px; font-weight: 600; font-size: 15px; min-height: 44px; }
+    .tabs button + button { border-left: 1.5px solid var(--ink); }
+    .tabs button[aria-selected="true"] { background: var(--ink); color: var(--floor); }
+    .tabs .n { font-weight: 400; opacity: .75; margin-left: 4px; }
+    .search { flex: 1 1 220px; }
+    .search .in { background: var(--label); }
+
+    .list { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
+
+    .tkt { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; background: var(--label); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shade); position: relative; overflow: hidden; }
+    .tkt.fresh { animation: land .5s cubic-bezier(.2,.9,.3,1.2); }
+    @keyframes land { from { transform: translateY(-14px) scale(.98); opacity: 0; } }
+    .tok { background: var(--tape); color: var(--tape-ink); padding: 14px 10px; display: grid; align-content: center; justify-items: center; gap: 2px; border-right: 2px dashed rgba(21,24,29,.45); text-align: center; }
+    .tok b { font: 700 34px/1 var(--display); letter-spacing: .01em; }
+    .tok small { font-size: 13px; font-weight: 600; }
+    .tkt.late .tok { background: var(--late); color: #fff; border-right-color: rgba(255,255,255,.6); }
+    @media (prefers-color-scheme: dark) { .tkt.late .tok { color: #2a0a05; border-right-color: rgba(42,10,5,.5); } }
+    .tkt.done .tok { background: var(--field); color: var(--soft); border-right-color: var(--line); }
+    .info { padding: 13px 16px; min-width: 0; }
+    .who { margin: 0; font: 700 25px/1.1 var(--display); overflow-wrap: anywhere; }
+    .who span { font: 500 15px/1 var(--body); color: var(--soft); margin-left: 6px; }
+    .meta { margin: 5px 0 0; font-size: 15px; color: var(--soft); overflow-wrap: anywhere; }
+    .meta b { color: var(--ink); font-weight: 600; }
+    .meta .age-late { color: var(--late); font-weight: 600; }
+    .note { margin: 6px 0 0; font-size: 15px; padding-left: 10px; border-left: 3px solid var(--tape); overflow-wrap: anywhere; }
+    .acts { padding: 13px 16px 13px 0; display: grid; align-content: center; justify-items: end; gap: 2px; }
+    .acts .sub { display: flex; gap: 14px; }
+
+    .stamp { display: inline-block; margin-top: 9px; padding: 5px 10px 4px; border: 2.5px solid var(--stamp); color: var(--stamp); border-radius: 4px; font: 700 17px/1.15 var(--display); letter-spacing: .03em; transform: rotate(-2.5deg); transform-origin: left center; }
+    .stamp small { display: block; font: 500 13px/1.3 var(--body); letter-spacing: 0; }
+    .tkt.stamped .stamp { animation: thump .38s cubic-bezier(.3,1.6,.5,1); }
+    @keyframes thump { from { transform: rotate(-9deg) scale(1.9); opacity: 0; } }
+
+    .empty { border: 2px dashed var(--line); border-radius: 6px; padding: 44px 22px; text-align: center; }
+    .empty h3 { margin: 0 0 6px; font: 700 28px/1.05 var(--display); }
+    .empty p { margin: 0 auto; max-width: 42ch; color: var(--soft); }
+
+    .keep { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+    .keep p { margin: 0; font-size: 14.5px; color: var(--soft); max-width: 70ch; }
+    .keep div { display: flex; flex-wrap: wrap; gap: 8px; }
+    .keep .btn { min-height: 42px; padding: 9px 14px; font-size: 15px; }
+
+    /* ---------- dialog + toast ---------- */
+    dialog { border: 0; border-radius: 8px; padding: 0; width: min(420px, calc(100vw - 32px)); background: var(--label); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); }
+    dialog::backdrop { background: rgba(21,24,29,.55); }
+    .dlg { padding: 20px; display: grid; gap: 14px; }
+    .dlg h3 { margin: 0; font: 700 27px/1.05 var(--display); }
+    .dlg p { margin: 0; color: var(--soft); }
+    .dlg .go { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+    .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 140%); background: var(--ink); color: var(--floor); padding: 12px 14px 12px 18px; border-radius: 6px; display: flex; gap: 14px; align-items: center; font-weight: 500; transition: transform .22s ease, opacity .22s ease; opacity: 0; pointer-events: none; z-index: 60; max-width: calc(100vw - 24px); box-shadow: 0 14px 40px -12px rgba(0,0,0,.6); }
+    .toast.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+    .toast button { border: 0; background: var(--tape); color: var(--tape-ink); font-weight: 700; padding: 7px 12px; border-radius: 4px; white-space: nowrap; }
+
+    .fab { display: none; }
+    .scrim { display: none; }
+
+    /* ---------- phone ---------- */
+    @media (max-width: 880px) {
+      .desk { grid-template-columns: 1fr; padding-bottom: 110px; }
+      .entry { position: fixed; inset: auto 0 0 0; top: auto; z-index: 40; border-radius: 14px 14px 0 0; max-height: 92vh; overflow: auto; transform: translateY(105%); transition: transform .26s cubic-bezier(.2,.8,.2,1); visibility: hidden; padding-bottom: env(safe-area-inset-bottom); }
+      .entry.open { transform: none; visibility: visible; }
+      .entry-close { display: block; }
+      .scrim { display: block; position: fixed; inset: 0; background: rgba(21,24,29,.55); z-index: 39; opacity: 0; pointer-events: none; transition: opacity .2s; }
+      .scrim.on { opacity: 1; pointer-events: auto; }
+      .fab { display: block; position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 30; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 14px 30px -10px rgba(0,0,0,.55); }
+      .toast { bottom: 84px; left: 12px; right: 12px; max-width: none; justify-content: space-between; transform: translateY(240%); }
+      .toast.on { transform: none; }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding: 0 14px; }
+      .tkt { grid-template-columns: 84px minmax(0, 1fr); }
+      .tok b { font-size: 26px; }
+      .acts { grid-column: 1 / -1; padding: 0 12px 12px; grid-template-columns: 1fr; justify-items: stretch; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; }
+      .acts .sub { justify-content: space-between; }
+      .tabs { width: 100%; }
+      .tabs button { flex: 1; padding: 10px 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="tape" aria-hidden="true"></div>
+
+  <div class="wrap">
+    <header class="top">
+      <div class="brand"><strong>Parcel Desk</strong><span id="today"></span></div>
+      <h1 class="status" id="status" aria-live="polite"></h1>
+    </header>
+
+    <main class="desk">
+      <section class="entry" id="entry" aria-labelledby="entry-h">
+        <div class="entry-head">
+          <h2 id="entry-h">Naya parcel likho</h2>
+          <button type="button" class="entry-close" id="entry-close">Band karo</button>
+        </div>
+        <form id="form" novalidate autocomplete="off">
+          <div class="f">
+            <label for="f-name">Kis ke liye aaya hai</label>
+            <input class="in" id="f-name" list="dl-names" maxlength="60" placeholder="Jaise: Ramesh Kumar" enterkeyhint="next" />
+            <div class="err" id="e-name" hidden>Naam likho, parcel kis ke liye hai.</div>
+          </div>
+          <div class="f">
+            <label for="f-dept">Department <span class="opt">(zaroori nahi)</span></label>
+            <input class="in" id="f-dept" list="dl-depts" maxlength="40" placeholder="Jaise: Sampling" />
+          </div>
+          <div class="f">
+            <span class="lab" id="l-from">Kaun laya</span>
+            <fieldset class="chips" id="c-from" aria-labelledby="l-from"></fieldset>
+            <input class="in" id="f-from-other" maxlength="40" placeholder="Courier ya aadmi ka naam" aria-label="Kaun laya, naam likho" hidden />
+          </div>
+          <div class="f">
+            <span class="lab" id="l-kind">Kya hai</span>
+            <fieldset class="chips" id="c-kind" aria-labelledby="l-kind"></fieldset>
+          </div>
+          <div class="row2">
+            <div class="f">
+              <label for="f-awb">Tracking number <span class="opt">(ho to)</span></label>
+              <input class="in" id="f-awb" maxlength="40" inputmode="text" autocapitalize="characters" />
+            </div>
+            <div class="f">
+              <label for="f-qty">Kitne nag</label>
+              <div class="step">
+                <button type="button" id="q-minus" aria-label="Ek nag kam">−</button>
+                <input id="f-qty" type="number" min="1" max="999" value="1" inputmode="numeric" />
+                <button type="button" id="q-plus" aria-label="Ek nag zyada">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="f">
+            <label for="f-note">Note <span class="opt">(zaroori nahi)</span></label>
+            <textarea class="in" id="f-note" maxlength="200" rows="2" placeholder="Jaise: dabba thoda phata hua tha"></textarea>
+          </div>
+          <button class="btn btn-tape" type="submit">Register me likho</button>
+        </form>
+      </section>
+
+      <section aria-label="Parcel register">
+        <div class="tools">
+          <div class="tabs" role="tablist" aria-label="Kaun se parcel dikhane hain">
+            <button role="tab" data-tab="wait" aria-selected="true">Rakhe hain<span class="n" id="n-wait"></span></button>
+            <button role="tab" data-tab="done" aria-selected="false">De diye<span class="n" id="n-done"></span></button>
+            <button role="tab" data-tab="all" aria-selected="false">Sab<span class="n" id="n-all"></span></button>
+          </div>
+          <div class="search">
+            <label class="sr" for="q">Parcel dhoondo</label>
+            <input class="in" id="q" type="search" placeholder="Naam, token ya tracking number se dhoondo" />
+          </div>
+        </div>
+
+        <ul class="list" id="list"></ul>
+        <div class="empty" id="empty" hidden><h3></h3><p></p></div>
+
+        <div class="keep">
+          <p>Ye register sirf isi phone ya computer ke isi browser me save hota hai. Dusri jagah nahi dikhega, isliye roz ek backup le lo.</p>
+          <div>
+            <button class="btn btn-line" id="x-csv" type="button">Excel file nikalo</button>
+            <button class="btn btn-line" id="x-backup" type="button">Backup lo</button>
+            <button class="btn btn-line" id="x-restore" type="button">Backup wapas daalo</button>
+            <input type="file" id="x-file" accept="application/json,.json" hidden />
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <button class="btn btn-tape fab" id="fab" type="button">Naya parcel likho</button>
+  <div class="scrim" id="scrim"></div>
+
+  <datalist id="dl-names"></datalist>
+  <datalist id="dl-depts"></datalist>
+
+  <dialog id="dlg" aria-labelledby="dlg-h">
+    <form method="dialog" class="dlg" id="dlg-form">
+      <h3 id="dlg-h"></h3>
+      <p id="dlg-p"></p>
+      <div class="f" id="dlg-field" hidden>
+        <label for="dlg-in">Kisne liya</label>
+        <input class="in" id="dlg-in" maxlength="60" />
+      </div>
+      <div class="go">
+        <button class="btn btn-line" type="button" id="dlg-no">Rehne do</button>
+        <button class="btn" type="submit" id="dlg-yes"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"><span id="toast-t"></span><button type="button" id="toast-b" hidden></button></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'vzt_parcels_v1';
+  var LATE_MS = 48 * 3600 * 1000;
+  var FROM = ['Delhivery', 'Blue Dart', 'DTDC', 'India Post', 'Amazon', 'Haath se', 'Aur koi'];
+  var KIND = ['Dabba', 'Lifafa', 'Kapde ka roll', 'Sample'];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state = load();
+  var tab = 'wait', query = '', freshId = null, stampId = null;
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && Array.isArray(s.items)) return { seq: +s.seq || 0, items: s.items.filter(valid) };
+    } catch (e) {}
+    return { seq: 0, items: [] };
+  }
+  function valid(p) { return p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.at === 'number'; }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+    catch (e) { toast('Save nahi hua. Browser ki storage bhari hai ya band hai.'); return false; }
+  }
+
+  /* ---------- helpers ---------- */
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k === 'on') Object.keys(attrs.on).forEach(function (ev) { el.addEventListener(ev, attrs.on[ev]); });
+      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var DAY = ['Ravivar', 'Somvar', 'Mangalvar', 'Budhvar', 'Guruvar', 'Shukravar', 'Shanivar'];
+  function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  function when(ts) {
+    var d = new Date(ts), diff = Math.round((dayStart(new Date()) - dayStart(d)) / 864e5);
+    var t = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if (diff === 0) return 'Aaj ' + t;
+    if (diff === 1) return 'Kal ' + t;
+    return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + t;
+  }
+  function age(ts) {
+    var m = Math.floor((Date.now() - ts) / 60000);
+    if (m < 1) return 'abhi aaya';
+    if (m < 60) return m + ' minute se rakha hai';
+    var hr = Math.floor(m / 60);
+    if (hr < 24) return hr + ' ghante se rakha hai';
+    return Math.floor(hr / 24) + ' din se rakha hai';
+  }
+  function isLate(p) { return !p.outAt && Date.now() - p.at > LATE_MS; }
+  function find(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i]; }
+
+  /* ---------- render ---------- */
+  function render() {
+    var items = state.items;
+    var wait = items.filter(function (p) { return !p.outAt; });
+    var done = items.filter(function (p) { return p.outAt; });
+    var late = wait.filter(isLate);
+
+    // status line
+    var st = $('status'); st.textContent = '';
+    if (!items.length) st.appendChild(document.createTextNode('Register khaali hai. Pehla parcel likho.'));
+    else if (!wait.length) st.appendChild(document.createTextNode('Gate pe koi parcel nahi rakha. Sab de diye.'));
+    else {
+      st.appendChild(document.createTextNode(wait.length + ' parcel gate pe ' + (wait.length === 1 ? 'rakha hai.' : 'rakhe hain.')));
+      if (late.length) {
+        st.appendChild(document.createTextNode(' '));
+        st.appendChild(h('span', { 'class': 'late', text: late.length + ' do din se zyada purana' + (late.length === 1 ? '.' : ' hain.') }));
+      }
+    }
+    var now = new Date();
+    $('today').textContent = DAY[now.getDay()] + ', ' + now.getDate() + ' ' + MON[now.getMonth()] + ' ' + now.getFullYear();
+
+    $('n-wait').textContent = wait.length; $('n-done').textContent = done.length; $('n-all').textContent = items.length;
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
+
+    var show = tab === 'wait' ? wait : tab === 'done' ? done : items.slice();
+    var q = query.trim().toLowerCase();
+    if (q) show = show.filter(function (p) {
+      return [p.token, p.name, p.dept, p.from, p.awb, p.note, p.outTo].join(' ').toLowerCase().indexOf(q) > -1;
+    });
+    if (tab === 'wait') show.sort(function (a, b) { return a.at - b.at; });           // sabse purana upar
+    else if (tab === 'done') show.sort(function (a, b) { return b.outAt - a.outAt; });
+    else show.sort(function (a, b) { return b.at - a.at; });
+
+    var list = $('list'); list.textContent = '';
+    show.forEach(function (p) { list.appendChild(ticket(p)); });
+
+    var em = $('empty'); em.hidden = show.length > 0;
+    if (!show.length) {
+      var t, s;
+      if (q) { t = '"' + query.trim() + '" nahi mila'; s = 'Naam ki spelling dekh lo, ya "Sab" tab me dhoondo.'; }
+      else if (tab === 'wait') { t = items.length ? 'Gate pe kuch nahi rakha' : 'Abhi tak koi parcel nahi likha'; s = 'Jaise hi courier aaye, "Naya parcel likho" me naam daal ke register me chadha do. Token number parcel pe likh dena.'; }
+      else if (tab === 'done') { t = 'Abhi tak koi parcel nahi diya'; s = 'Jab koi apna parcel le jaye to us parcel pe "De diya" dabao.'; }
+      else { t = 'Register khaali hai'; s = 'Pehla parcel likhne se shuru karo.'; }
+      em.querySelector('h3').textContent = t; em.querySelector('p').textContent = s;
+    }
+
+    fillList('dl-names', 'name'); fillList('dl-depts', 'dept');
+    freshId = null; stampId = null;
+  }
+
+  function ticket(p) {
+    var late = isLate(p);
+    var cls = 'tkt' + (p.outAt ? ' done' : '') + (late ? ' late' : '') + (p.id === freshId ? ' fresh' : '') + (p.id === stampId ? ' stamped' : '');
+    var meta = h('p', { 'class': 'meta' }, [
+      h('b', { text: p.from }), p.awb ? ', ' + p.awb : '', ', ' + when(p.at),
+      p.outAt ? null : h('span', { 'class': late ? 'age-late' : '', text: ', ' + age(p.at) })
+    ]);
+    var info = h('div', { 'class': 'info' }, [
+      h('h3', { 'class': 'who' }, [p.name, p.dept ? h('span', { text: p.dept }) : null]),
+      meta,
+      p.note ? h('p', { 'class': 'note', text: p.note }) : null,
+      p.outAt ? h('div', { 'class': 'stamp' }, ['De diya', h('small', { text: (p.outTo || p.name) + ', ' + when(p.outAt) })]) : null
+    ]);
+    var acts = h('div', { 'class': 'acts' }, p.outAt ? [
+      h('div', { 'class': 'sub' }, [
+        h('button', { 'class': 'link', type: 'button', text: 'Wapas rakho', on: { click: function () { putBack(p.id); } } }),
+        h('button', { 'class': 'link', type: 'button', text: 'Hatao', on: { click: function () { askRemove(p.id); } } })
+      ])
+    ] : [
+      h('button', { 'class': 'btn btn-stamp', type: 'button', text: 'De diya', 'aria-label': p.token + ' ' + p.name + ' ko de diya', on: { click: function () { askGive(p.id); } } }),
+      h('div', { 'class': 'sub' }, [
+        h('button', { 'class': 'link', type: 'button', text: 'WhatsApp pe batao', on: { click: function () { tell(p); } } }),
+        h('button', { 'class': 'link', type: 'button', text: 'Hatao', on: { click: function () { askRemove(p.id); } } })
+      ])
+    ]);
+    return h('li', { 'class': cls }, [
+      h('div', { 'class': 'tok' }, [h('b', { text: p.token }), h('small', { text: (p.qty > 1 ? p.qty + ' ' : '') + p.kind })]),
+      info, acts
+    ]);
+  }
+
+  function fillList(id, key) {
+    var seen = {}, dl = $(id); dl.textContent = '';
+    state.items.slice().reverse().forEach(function (p) {
+      var v = (p[key] || '').trim(), k = v.toLowerCase();
+      if (v && !seen[k]) { seen[k] = 1; dl.appendChild(h('option', { value: v })); }
+    });
+  }
+
+  /* ---------- chips ---------- */
+  function chips(box, name, opts) {
+    opts.forEach(function (o, i) {
+      box.appendChild(h('label', null, [h('input', { type: 'radio', name: name, value: o, checked: i === 0 ? '' : false }), h('span', { text: o })]));
+    });
+  }
+  function picked(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
+  chips($('c-from'), 'from', FROM); chips($('c-kind'), 'kind', KIND);
+  $('c-from').addEventListener('change', function () {
+    var other = picked('from') === 'Aur koi';
+    $('f-from-other').hidden = !other; if (other) $('f-from-other').focus();
+  });
+
+  /* ---------- add ---------- */
+  function qty() { return Math.min(999, Math.max(1, parseInt($('f-qty').value, 10) || 1)); }
+  $('q-minus').onclick = function () { $('f-qty').value = Math.max(1, qty() - 1); };
+  $('q-plus').onclick = function () { $('f-qty').value = Math.min(999, qty() + 1); };
+  $('f-name').addEventListener('input', function () { $('e-name').hidden = true; $('f-name').classList.remove('bad'); });
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('f-name').value.trim().replace(/\s+/g, ' ');
+    if (!name) { $('e-name').hidden = false; $('f-name').classList.add('bad'); $('f-name').focus(); return; }
+    var from = picked('from');
+    if (from === 'Aur koi') from = $('f-from-other').value.trim() || 'Aur koi';
+    state.seq += 1;
+    var p = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      token: 'P-' + (state.seq < 100 ? ('00' + state.seq).slice(-3) : state.seq),
+      name: name, dept: $('f-dept').value.trim(), from: from, kind: picked('kind'),
+      qty: qty(), awb: $('f-awb').value.trim(), note: $('f-note').value.trim(),
+      at: Date.now(), outAt: 0, outTo: ''
+    };
+    state.items.push(p);
+    if (!save()) { state.items.pop(); state.seq -= 1; return; }
+    $('form').reset(); $('f-from-other').hidden = true;
+    tab = 'wait'; query = ''; $('q').value = ''; freshId = p.id;
+    sheet(false); render();
+    toast(p.token + ' register me likh diya. Ye number parcel pe likh do.');
+    if (window.matchMedia('(min-width: 881px)').matches) $('f-name').focus();
+  });
+
+  /* ---------- give / put back / remove ---------- */
+  var dlg = $('dlg'), dlgDo = null;
+  function ask(o) {
+    $('dlg-h').textContent = o.title; $('dlg-p').textContent = o.text; $('dlg-yes').textContent = o.yes;
+    $('dlg-yes').className = 'btn ' + (o.cls || '');
+    $('dlg-field').hidden = !o.field; $('dlg-in').value = o.field || '';
+    dlgDo = o.done; dlg.showModal();
+    if (o.field) { $('dlg-in').focus(); $('dlg-in').select(); }
+  }
+  $('dlg-no').onclick = function () { dlg.close(); };
+  $('dlg-form').addEventListener('submit', function () { if (dlgDo) dlgDo($('dlg-in').value.trim()); dlgDo = null; });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+
+  function askGive(id) {
+    var p = find(id); if (!p) return;
+    ask({ title: p.token + ' de rahe ho', text: p.name + ' ka ' + p.kind.toLowerCase() + '. Lene wale ka naam alag ho to badal do.', yes: 'De diya', cls: 'btn-stamp', field: p.name,
+      done: function (to) {
+        p.outAt = Date.now(); p.outTo = to || p.name; save(); stampId = p.id;
+        render();
+        toast(p.token + ' de diya.', 'Wapas rakho', function () { putBack(id, true); });
+      } });
+  }
+  function putBack(id, quiet) {
+    var p = find(id); if (!p) return;
+    p.outAt = 0; p.outTo = ''; save(); render();
+    if (!quiet) toast(p.token + ' wapas "Rakhe hain" me aa gaya.');
+  }
+  function askRemove(id) {
+    var p = find(id); if (!p) return;
+    ask({ title: p.token + ' register se hatana hai?', text: p.name + ' ki ye entry hat jayegi. Galti se likha ho tabhi hatao.', yes: 'Hatao',
+      done: function () {
+        var i = state.items.indexOf(p); state.items.splice(i, 1); save(); render();
+        toast(p.token + ' hata diya.', 'Wapas lao', function () { state.items.splice(i, 0, p); save(); render(); });
+      } });
+  }
+  function tell(p) {
+    var msg = 'Namaste ' + p.name + ', aapka parcel gate pe aa gaya hai (' + p.from + (p.qty > 1 ? ', ' + p.qty + ' nag' : '') + '). Token ' + p.token + ' bata ke le jaiye.';
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  }
+
+  /* ---------- toast ---------- */
+  var toastT;
+  function toast(text, btn, fn) {
+    $('toast-t').textContent = text;
+    var b = $('toast-b'); b.hidden = !btn; b.textContent = btn || '';
+    b.onclick = function () { $('toast').classList.remove('on'); if (fn) fn(); };
+    $('toast').classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { $('toast').classList.remove('on'); }, btn ? 7000 : 3800);
+  }
+
+  /* ---------- tabs, search, sheet ---------- */
+  document.querySelectorAll('.tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { tab = b.dataset.tab; render(); });
+  });
+  $('q').addEventListener('input', function () { query = this.value; render(); });
+  function sheet(open) {
+    $('entry').classList.toggle('open', open); $('scrim').classList.toggle('on', open);
+    if (open) setTimeout(function () { $('f-name').focus(); }, 260);
+  }
+  $('fab').onclick = function () { sheet(true); };
+  $('entry-close').onclick = $('scrim').onclick = function () { sheet(false); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') sheet(false);
+    if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !dlg.open) { e.preventDefault(); $('q').focus(); }
+  });
+
+  /* ---------- export / backup ---------- */
+  function stamp() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function download(name, text, type) {
+    var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: type })), download: name });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  function full(ts) { if (!ts) return ''; var d = new Date(ts); return pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function cell(v) {
+    v = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;            // Excel me formula na ban jaye
+    return '"' + v.replace(/"/g, '""') + '"';
+  }
+  $('x-csv').onclick = function () {
+    if (!state.items.length) return toast('Register khaali hai, file me kuch nahi aayega.');
+    var rows = [['Token', 'Kis ke liye', 'Department', 'Kaun laya', 'Kya hai', 'Nag', 'Tracking number', 'Note', 'Kab aaya', 'Status', 'Kisne liya', 'Kab diya']];
+    state.items.forEach(function (p) {
+      rows.push([p.token, p.name, p.dept, p.from, p.kind, p.qty, p.awb, p.note, full(p.at), p.outAt ? 'De diya' : 'Rakha hai', p.outTo, full(p.outAt)]);
+    });
+    download('parcel-register-' + stamp() + '.csv', '\ufeff' + rows.map(function (r) { return r.map(cell).join(','); }).join('\r\n'), 'text/csv;charset=utf-8');
+    toast('Excel file download ho gayi.');
+  };
+  $('x-backup').onclick = function () {
+    if (!state.items.length) return toast('Register khaali hai, backup me kuch nahi hai.');
+    download('parcel-backup-' + stamp() + '.json', JSON.stringify(state), 'application/json');
+    toast('Backup download ho gaya.');
+  };
+  $('x-restore').onclick = function () { $('x-file').click(); };
+  $('x-file').addEventListener('change', function () {
+    var f = this.files[0]; this.value = ''; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var inc;
+      try { inc = JSON.parse(r.result); } catch (e) {}
+      if (!inc || !Array.isArray(inc.items) || !inc.items.every(valid)) return toast('Ye file Parcel Desk ka backup nahi hai.');
+      var apply = function () {
+        var old = state; state = { seq: Math.max(+inc.seq || 0, inc.items.length), items: inc.items };
+        if (!save()) { state = old; return; }
+        render(); toast(inc.items.length + ' parcel backup se wapas aa gaye.');
+      };
+      if (!state.items.length) return apply();
+      ask({ title: 'Abhi ka register badal jayega', text: 'Backup me ' + inc.items.length + ' parcel hain. Abhi ke ' + state.items.length + ' parcel hat ke unki jagah backup wale aa jayenge.', yes: 'Backup daalo', done: apply });
+    };
+    r.readAsText(f);
+  });
+
+  /* ---------- go ---------- */
+  render();
+  setInterval(function () { if (!dlg.open && document.activeElement !== $('q')) render(); }, 60000);
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { state = load(); render(); } });
+})();
+</script>
+</body>
+</html>
